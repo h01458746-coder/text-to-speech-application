@@ -252,27 +252,12 @@ async function generateSpeech() {
     const message = document.getElementById("message");
     const button = document.getElementById("generate");
     const audio = document.getElementById("audio");
+    const downloadButton = document.getElementById("download");
 
     if (!text.trim()) {
         message.innerText = "Please enter some text!";
         return;
     }
-   function downloadAudio() {
-    const audio = document.getElementById("audio");
-
-    if (!audio.src) {
-        alert("Please generate audio first!");
-        return;
-    }
-
-    const link = document.createElement("a");
-    link.href = audio.src;
-    link.download = "my_speech.mp3";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
 
     button.disabled = true;
     button.innerText = "Generating...";
@@ -291,16 +276,18 @@ async function generateSpeech() {
 
         const blob = await response.blob();
 
-        audio.src = URL.createObjectURL(blob);
+        if (audio.dataset.oldUrl) {
+            URL.revokeObjectURL(audio.dataset.oldUrl);
+        }
+
         const downloadUrl = URL.createObjectURL(blob);
 
-audio.src = downloadUrl;
+        audio.src = downloadUrl;
+        audio.dataset.oldUrl = downloadUrl;
 
-const downloadButton =
-    document.getElementById("download");
+        downloadButton.disabled = false;
+        downloadButton.dataset.url = downloadUrl;
 
-downloadButton.disabled = false;
-downloadButton.dataset.url = downloadUrl;
         message.innerText = "Audio generated successfully!";
 
     } catch (error) {
@@ -310,12 +297,29 @@ downloadButton.dataset.url = downloadUrl;
         button.innerText = "Generate Speech";
     }
 }
+
+function downloadAudio() {
+    const downloadButton = document.getElementById("download");
+    const url = downloadButton.dataset.url;
+
+    if (!url) {
+        alert("Please generate audio first!");
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "my_speech.mp3";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
 </script>
 
 </body>
 </html>
 """
-
 
 @app.route("/")
 def home():
